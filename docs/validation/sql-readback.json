@@ -1,0 +1,9 @@
+{
+  "recorded_at": "2026-11-30T04:39:15.463665+00:00",
+  "returned_sql_reexecuted_with_reader": true,
+  "revenue_usd": "75.00",
+  "vector_collection_dimensions": {
+    "data_objects_layer": 768,
+    "semantic_layer": 768
+  }
+}

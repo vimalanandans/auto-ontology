@@ -1,0 +1,76 @@
+{
+  "recorded_at": "2026-11-30T04:33:32.418661+00:00",
+  "status": "passed",
+  "oauth_pkce": "passed",
+  "tools": [
+    "ask_question",
+    "check_answerable",
+    "check_readiness",
+    "describe_table",
+    "get_sql_attribute",
+    "get_term",
+    "get_term_columns",
+    "get_term_sql_attributes",
+    "search_terms"
+  ],
+  "readiness": {
+    "ready": true,
+    "semantic_layer_built": true,
+    "can_execute_sql": true,
+    "catalog_present": true,
+    "databases": [
+      "ontology_demo"
+    ],
+    "blockers": [],
+    "unverified": []
+  },
+  "end_to_end_query_verified": true,
+  "answerability": {
+    "data": {
+      "candidates": [
+        {
+          "attribute": "Order Date",
+          "id": "c86ebfac-4bde-430a-863e-e6a12605e749",
+          "label": "ColumnAttribute",
+          "term": "Order Date"
+        },
+        {
+          "attribute": "Status",
+          "id": "384323e8-294d-46f4-8c88-5a67d3c23ac2",
+          "label": "ColumnAttribute",
+          "term": "Order Status"
+        },
+        {
+          "attribute": "Order ID",
+          "id": "fa398974-9da4-4bd0-a814-3c469e27a8b9",
+          "label": "ColumnAttribute",
+          "term": "Order ID"
+        }
+      ],
+      "coverage": 1.0,
+      "uncovered_entities": null
+    }
+  },
+  "answer": {
+    "answer": "The total revenue in USD for completed orders is 75.00, calculated by summing the product of quantity and unit_price from order items joined to orders where the status is 'completed'.",
+    "sql": "SELECT SUM(oi.quantity * oi.unit_price) AS revenue_usd FROM ontology_demo.order_items oi JOIN ontology_demo.orders o ON oi.order_id = o.order_id WHERE o.status = 'completed'",
+    "rows": [
+      {
+        "revenue_usd": 75.0
+      }
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "reasoning": "- Searching the data and writing SQL: Searching for: revenue total quantity unit_price completed orders\n- Searching the data and writing SQL: Running a query to check the data.\n- Searching the data and writing SQL: Answering from what is recorded, without a query.\n- Searching the data and writing SQL: Searching for: revenue total quantity unit_price completed orders\n- Searching the data and writing SQL: Answering from what is recorded, without a query.\n- Searching the data and writing SQL: Submitting the final query."
+  },
+  "unsupported_question": {
+    "answer": "I couldn't write a query that answers this question from the data I could find. Try rephrasing it, or name the table or measure you mean.",
+    "sql": "",
+    "rows": [],
+    "row_count": 0,
+    "truncated": false,
+    "reasoning": "- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising\n- Searching the data and writing SQL: Searching for: advertising spend\n- Searching the data and writing SQL: Searching for: spend\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Searching for: advertising spend January 2026\n- Searching the data and writing SQL: Answering from what is recorded, without a query."
+  },
+  "unsupported_question_has_no_computed_result": true,
+  "access_token_revoked": true
+}

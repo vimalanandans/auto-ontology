@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 
 STATUS_PATH = "/api/semantic-compilation/status"
 CONNECTIONS_PATH = "/api/connections"
+CONNECTION_SOURCE_PATH = "/api/connections/source"
 DATABASES_PATH = "/api/datasources/dbs"
 
 
@@ -142,7 +143,9 @@ async def _probe(client: httpx.AsyncClient, path: str) -> Any:
         return None
 
 
-def _summarise(status: Any, connections: Any, databases: Any) -> Readiness:
+def _summarise(
+    status: Any, connections: Any, databases: Any, env_source: Any = False
+) -> Readiness:
     """Fold the three probes into one verdict.
 
     A forbidden probe is recorded as unverified rather than as a blocker, so a
@@ -192,7 +195,24 @@ def _summarise(status: Any, connections: Any, databases: Any) -> Readiness:
         can_execute = False
     else:
         can_execute = int(connections.get("count") or 0) > 0
-        if not can_execute:
+        if not can_execute and env_source is True:
+            # Env connections are used only when there are no UI-managed rows.
+            # /connections intentionally lists stored rows, not this fallback.
+            can_execute = True
+        elif not can_execute and env_source is FORBIDDEN:
+            can_execute = None
+            unverified.append(
+                "Environment connection configuration could not be checked: "
+                f"this account is not permitted to read {CONNECTION_SOURCE_PATH}."
+            )
+        elif not can_execute and env_source is None:
+            blockers.append(
+                "Could not determine whether environment connections are configured "
+                f"({CONNECTION_SOURCE_PATH} was unreadable)."
+            )
+            # A failed probe is an unknown, not proof there is no connection.
+            can_execute = None
+        if can_execute is False:
             blockers.append(
                 "No database connection is configured, so generated SQL cannot "
                 "execute. Questions will still be accepted and will still cost "
@@ -254,7 +274,7 @@ def register(mcp: FastMCP, settings: Settings, client: httpx.AsyncClient) -> Non
             "layer has been compiled. All three are required.\n\n"
             "Use it before the first question against an unfamiliar "
             "deployment, and whenever ask_question returns an empty answer. It is "
-            "three cheap reads, and it separates 'this deployment is not set "
+            "four cheap reads, and it separates 'this deployment is not set "
             "up' from 'the question was not understood' — which otherwise look "
             "identical and are fixed in completely different places.\n\n"
             "Facts the signed-in account may not read come back under "
@@ -264,12 +284,13 @@ def register(mcp: FastMCP, settings: Settings, client: httpx.AsyncClient) -> Non
     )
     async def check_readiness() -> Readiness:
         """Probe the deployment and report what it can currently do."""
-        status, connections, databases = await asyncio.gather(
+        status, connections, databases, env_source = await asyncio.gather(
             _probe(client, STATUS_PATH),
             _probe(client, CONNECTIONS_PATH),
             _probe(client, DATABASES_PATH),
+            _probe(client, CONNECTION_SOURCE_PATH),
         )
-        readiness = _summarise(status, connections, databases)
+        readiness = _summarise(status, connections, databases, env_source)
         if not readiness.ready:
             logger.info("Deployment not ready: %s", "; ".join(readiness.blockers))
         return readiness

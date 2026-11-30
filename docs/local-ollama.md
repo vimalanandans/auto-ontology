@@ -132,7 +132,17 @@ WHERE o.status = 'completed';
 ## Connect MCP
 
 Point your MCP client at `http://localhost:3003/mcp` and complete its browser
-sign-in. Do not add a shared API token to the server. Example client entry:
+sign-in. Do not add a shared API token to the server.
+
+For Codex CLI, register the HTTP server and sign in (commands verified against
+the installed CLI help):
+
+```sh
+rtk codex mcp add auto-ontology-local --url http://localhost:3003/mcp
+rtk codex mcp login auto-ontology-local --scopes openid,profile,email
+```
+
+For clients using JSON configuration:
 
 ```json
 {"mcpServers":{"auto-ontology":{"url":"http://localhost:3003/mcp"}}}
@@ -141,6 +151,19 @@ sign-in. Do not add a shared API token to the server. Example client entry:
 Run `check_readiness`, `search_terms`, `check_answerable`, then `ask_question`.
 Compare the returned SQL/rows against 75.00 USD. MCP keeps its curated read-only
 surface; edits and imports use the authenticated web gateway.
+
+Reproduce OAuth/PKCE registration, consent, MCP discovery, readiness, and the
+known/unsupported fixture questions without storing tokens:
+
+```sh
+rtk uv sync --project mcp --frozen
+rtk uv run --project mcp python -m dev_tools.local_mcp_check --ask --negative --output docs/validation/local-mcp-query.json
+```
+
+This local-only validator uses the generated bootstrap admin to register and
+consent a validation client, and revokes its access token afterwards. The client
+registration/consent record remains in the local database. It does not enable
+compilation. Review the receipt's SQL and refusal prose as well as its numeric check.
 
 In containers, `AUTO_ONTOLOGY_API_URL` uses the internal web hostname, while
 `AUTO_ONTOLOGY_PUBLIC_URL` advertises `http://localhost:3000` for browser login.

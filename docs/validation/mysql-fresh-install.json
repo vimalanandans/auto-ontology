@@ -1,0 +1,8 @@
+{
+  "recorded_at": "2026-11-30T04:38:15.507180+00:00",
+  "fresh_mysql_volume_initialization": "passed",
+  "completed_revenue_usd": "75.00",
+  "reader_write_denial": "passed",
+  "image": "mysql:8.4",
+  "test_resources_removed": true
+}

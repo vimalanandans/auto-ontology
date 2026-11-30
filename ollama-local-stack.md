@@ -2,7 +2,7 @@
 
 # Ollama local stack implementation specification
 
-Status: implementation in progress. Branch: `ai-coding/ollama-local-mysql-mcp`.
+Status: implemented and locally validated. Branch: `ai-coding/ollama-local-mysql-mcp`.
 
 ## Goal and scope
 Run Auto-Ontology locally with host Ollama, a MySQL demonstration source,
@@ -42,18 +42,20 @@ new MCP write tools, production database migrations, or cloud inference is requi
 ## Tasks and verification
 - [x] Add explicit providers and request compatibility; run focused regression tests.
 - [x] Add local ranking with validation of embedding shape, norms, and scores; test failures.
-- [ ] Add local Compose, read-only MySQL fixture, credential initialization and MCP image;
+- [x] Add local Compose, read-only MySQL fixture, credential initialization and MCP image;
       validate resolved Compose configuration and sample SQL totals.
-- [ ] Add capability/runtime checks and local operations documentation; test check failures.
-- [ ] Run focused tests, lint, relevant existing suites, container builds, and local
+- [x] Add capability/runtime checks and local operations documentation; test check failures.
+- [x] Run focused tests, lint, relevant existing suites, container builds, and local
       smoke checks; record exact results and any unmet acceptance criteria.
-- [ ] Commit and push the spec, implementation, and validation milestones separately.
+- [x] Commit and push the spec, implementation, and validation milestones separately.
 
 ## Acceptance and evidence
-Initial implementation checkpoint: 101 provider/invocation/embedding/ranking tests,
-6 credential/check-output tests, and 91 MCP tests passed. Real host Ollama checks
-passed with `qwen3.5:2b` and `nomic-embed-text:latest` (768 dimensions). Containers
-for Postgres and MySQL are healthy. Application/MCP runtime acceptance is pending.
+Final evidence is indexed in [docs/validation/README.md](docs/validation/README.md):
+3752 backend/developer tests passed (one live Databricks skip), 96 MCP tests passed,
+frontend build/lint/format passed, all three application images built, and the full
+Compose stack is healthy. Real local OAuth/PKCE and MCP returned 75.00 USD with
+correct SQL; the unsupported ad-spend question returned no computed result.
+Fresh-volume MySQL initialization and reader write denial also passed.
 
 Hosted defaults pass existing tests. Local capabilities produce valid structured
 objects, real tool-call arguments, finite nonzero embeddings, and ranked candidates.

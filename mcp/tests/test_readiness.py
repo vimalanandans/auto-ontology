@@ -53,13 +53,14 @@ def _routed(**bodies: Any) -> Callable[[httpx.Request], httpx.Response]:
         STATUS_PATH: bodies.get("status", _COMPILED),
         CONNECTIONS_PATH: bodies.get("connections", _ONE_CONNECTION),
         DATABASES_PATH: bodies.get("databases", _ONE_DATABASE),
+        readiness.CONNECTION_SOURCE_PATH: bodies.get("env_source", False),
     }
 
     def handler(request: httpx.Request) -> httpx.Response:
         body = routes[request.url.path]
         if body is None:
             raise httpx.ConnectError("boom", request=request)
-        if isinstance(body, int):
+        if isinstance(body, int) and not isinstance(body, bool):
             return httpx.Response(body, json={"detail": "nope"})
         return httpx.Response(200, json=body)
 
@@ -93,6 +94,37 @@ def test_a_configured_deployment_is_ready() -> None:
     assert result.catalog_present is True
     assert result.databases == ["dw"]
     assert result.blockers == []
+
+
+def test_environment_only_deployment_is_ready() -> None:
+    result = _check(_routed(connections=_NO_CONNECTIONS, env_source=True))
+    assert result.ready is True
+    assert result.can_execute_sql is True
+
+
+def test_environment_source_does_not_hide_unreadable_stored_connections() -> None:
+    result = _check(_routed(connections=503, env_source=True))
+    assert result.ready is False
+
+
+def test_failed_environment_probe_is_not_reported_as_missing_connection() -> None:
+    result = _check(_routed(connections=_NO_CONNECTIONS, env_source=503))
+    assert result.ready is False
+    assert result.can_execute_sql is None
+    assert any("Could not determine" in b for b in result.blockers)
+
+
+def test_forbidden_environment_probe_is_explicitly_unverified() -> None:
+    result = _check(_routed(connections=_NO_CONNECTIONS, env_source=403))
+    assert result.ready is True
+    assert result.can_execute_sql is None
+    assert result.unverified
+
+
+def test_stored_connection_does_not_require_environment_fallback() -> None:
+    result = _check(_routed(env_source=503))
+    assert result.ready is True
+    assert result.can_execute_sql is True
 
 
 def test_a_compiled_layer_with_no_connection_is_not_ready() -> None:
