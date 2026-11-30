@@ -20,6 +20,8 @@ Any other URL is treated as a NIM base and gets ``/v1/ranking`` appended.
 
 from __future__ import annotations
 
+import math
+import os
 from typing import Any
 
 import httpx
@@ -111,16 +113,57 @@ def rerank_hits(
     """
     if not hits:
         return hits
-    scores = _scores(
-        query,
-        [str(hit.get(text_key) or "") for hit in hits],
-        url=_ranking_url(rerank_invoke_url),
-        model_name=model_name,
-        api_key=api_key,
-    )
+    provider = os.environ.get("RERANK_PROVIDER", "endpoint").strip().lower()
+    documents = [str(hit.get(text_key) or "") for hit in hits]
+    if provider == "embedding":
+        scores = _embedding_scores(query, documents)
+    elif provider == "endpoint":
+        scores = _scores(
+            query,
+            documents,
+            url=_ranking_url(rerank_invoke_url),
+            model_name=model_name,
+            api_key=api_key,
+        )
+    else:
+        raise ValueError("RERANK_PROVIDER must be endpoint or embedding")
     ranked = sorted(
         ({"_rerank_score": score, **hit} for hit, score in zip(hits, scores)),
         key=lambda hit: hit["_rerank_score"],
         reverse=True,
     )
     return ranked[:top_n] if top_n is not None else ranked
+
+
+def _embedding_scores(query: str, documents: list[str]) -> list[float]:
+    """Explicit local cosine ranking; not a cross-encoder or error fallback."""
+    from auto_ontology.utils.embedding import embed_texts, get_embed_params
+
+    params = get_embed_params()
+    query_vectors = embed_texts([query], params, "query")
+    vectors = embed_texts(documents, params, "passage")
+    if len(query_vectors) != 1 or len(vectors) != len(documents):
+        raise ValueError("Ranking requires one embedding per input")
+    query_vector = query_vectors[0]
+    if not query_vector:
+        raise ValueError("Ranking query has no embedding")
+
+    def norm(vector: list[float]) -> float:
+        if not all(math.isfinite(value) for value in vector):
+            raise ValueError("Ranking embeddings must be finite")
+        length = math.hypot(*vector)
+        if not math.isfinite(length) or length == 0:
+            raise ValueError("Ranking embeddings must have finite nonzero norms")
+        return length
+
+    query_norm = norm(query_vector)
+    scores = []
+    for vector in vectors:
+        if not vector or len(vector) != len(query_vector):
+            raise ValueError("Ranking embeddings must have matching dimensions")
+        vector_norm = norm(vector)
+        score = sum(
+            (a / query_norm) * (b / vector_norm) for a, b in zip(query_vector, vector)
+        )
+        scores.append(max(-1.0, min(1.0, score)))
+    return scores

@@ -11,7 +11,7 @@ import pytest
 from auto_ontology.utils import model_config
 
 _PREFIXES = ("DEFAULT_MODELS", "REASONING", "NON_REASONING", "EMBED", "RERANK")
-_FIELDS = ("ENDPOINT", "API_KEY", "MODEL")
+_FIELDS = ("ENDPOINT", "API_KEY", "MODEL", "PROVIDER")
 _LEGACY = ("NVIDIA_API_KEY", "BASE_URL", "MODEL_NAME")
 
 
@@ -71,3 +71,26 @@ def test_an_explicit_setting_wins_over_the_default(
     clean_env.setenv("REASONING_MODEL", "nvidia/some-other-model")
 
     assert model_config.resolve("REASONING", "MODEL") == "nvidia/some-other-model"
+
+
+@pytest.mark.parametrize("role", ["REASONING", "NON_REASONING", "EMBED"])
+def test_explicit_provider_does_not_depend_on_model_name(clean_env, role) -> None:
+    clean_env.setenv("DEFAULT_MODELS_PROVIDER", "ollama")
+    clean_env.setenv(f"{role}_MODEL", "qwen3.5:2b")
+    assert model_config.resolve_provider(role) == "ollama"
+    clean_env.setenv(f"{role}_PROVIDER", "openai")
+    assert model_config.resolve_provider(role) == "openai"
+
+
+def test_auto_preserves_chat_routing_and_nvidia_embedding_extensions(clean_env) -> None:
+    assert (
+        model_config.resolve_provider("REASONING", model="openai/example") == "openai"
+    )
+    assert model_config.resolve_provider("REASONING", model="local-tag") == "nvidia"
+    assert model_config.resolve_provider("EMBED", model="openai/example") == "nvidia"
+
+
+def test_unknown_provider_is_rejected(clean_env) -> None:
+    clean_env.setenv("REASONING_PROVIDER", "olllama")
+    with pytest.raises(ValueError, match="REASONING_PROVIDER"):
+        model_config.resolve_provider("REASONING")

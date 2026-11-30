@@ -74,8 +74,9 @@ flowchart LR
 | Backend, ingestion service | Vault (optional) | Connection credentials, when Vault is configured (`VAULT_ADDR` and related variables) |
 | Backend | KumoRFM (optional) | Predictions, when `KUMO_RFM_API_URL` is set |
 
-The MCP server isn't part of Docker Compose or the Helm chart; run it next to
-your deployment as described in [docs/mcp.md](./mcp.md). Keep ports 3001 and
+The MCP server isn't part of the default Docker Compose or Helm chart; run it next to
+your deployment as described in [docs/mcp.md](./mcp.md), or use the optional
+[local Compose overlay](./local-ollama.md). Keep ports 3001 and
 3002 on a private network: the backend trusts the identity the web app
 forwards, and the ingestion service has no authentication of its own.
 

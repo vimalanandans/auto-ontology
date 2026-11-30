@@ -18,7 +18,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
-from auto_ontology.utils.model_config import resolve
+from auto_ontology.utils.model_config import resolve, resolve_provider
 
 logger = logging.getLogger(__name__)
 
@@ -218,14 +218,17 @@ def _build_client(
     base_url: str,
     temperature: float,
     max_tokens: int,
+    provider: str = "auto",
 ) -> BaseChatModel:
     """Build a chat client for the given model/endpoint.
 
-    OpenAI-family models (``openai/``, ``azure/``, ``aws/`` prefixes) go through
-    ``ChatOpenAI``, which supports structured output. Everything else uses
-    ``ChatNVIDIA``.
+    Explicit OpenAI/Ollama providers use ``ChatOpenAI`` without rewriting model
+    tags. With ``auto``, historical openai/azure/aws prefixes select ChatOpenAI;
+    other model names use ChatNVIDIA. Provider selection belongs to each role.
     """
-    if model.startswith(("openai/", "azure/", "aws/")):
+    if provider in {"openai", "ollama"} or (
+        provider == "auto" and model.startswith(("openai/", "azure/", "aws/"))
+    ):
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI(
@@ -239,6 +242,7 @@ def _build_client(
             max_tokens=max_tokens,
             timeout=LLM_INVOKE_TIMEOUT_S,
             max_retries=0,
+            **({"temperature": temperature} if provider == "ollama" else {}),
         )
 
     from langchain_nvidia_ai_endpoints import ChatNVIDIA
@@ -267,15 +271,17 @@ def get_llm_client(
     model : str | None
         Override the default ``REASONING_MODEL`` env var for this client.
     """
-    if not _API_KEY:
+    provider = resolve_provider("REASONING", model=model or _MODEL_NAME)
+    if not _API_KEY and provider != "ollama":
         raise EnvironmentError("REASONING_API_KEY is not set")
 
     return _build_client(
         model=model or _MODEL_NAME,
-        api_key=_API_KEY,
+        api_key=_API_KEY or "ollama",
         base_url=_BASE_URL,
         temperature=temperature,
         max_tokens=max_tokens,
+        provider=provider,
     )
 
 
@@ -296,15 +302,19 @@ def get_non_reasoning_llm_client(
     model : str | None
         Override the default ``NON_REASONING_MODEL`` env var for this client.
     """
-    if not _NON_REASONING_API_KEY:
+    provider = resolve_provider(
+        "NON_REASONING", model=model or _NON_REASONING_MODEL_NAME
+    )
+    if not _NON_REASONING_API_KEY and provider != "ollama":
         raise EnvironmentError("NON_REASONING_API_KEY is not set")
 
     client = _build_client(
         model=model or _NON_REASONING_MODEL_NAME,
-        api_key=_NON_REASONING_API_KEY,
+        api_key=_NON_REASONING_API_KEY or "ollama",
         base_url=_NON_REASONING_BASE_URL,
         temperature=temperature,
         max_tokens=max_tokens,
+        provider=provider,
     )
     _remember_non_reasoning(client)
     return client

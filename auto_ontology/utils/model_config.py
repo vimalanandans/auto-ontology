@@ -98,3 +98,30 @@ def resolve(prefix: str, field: str) -> str:
     """
     key = f"{prefix}_{field}"
     return os.environ.get(key, "") or _default(field) or _builtin_default(prefix, key)
+
+
+def resolve_provider(prefix: str, *, model: str | None = None) -> str:
+    """Select a provider explicitly, preserving historical routing under auto.
+
+    Model names are opaque identifiers for explicit providers. In particular an
+    Ollama tag must not need a fake ``openai/`` prefix to select an HTTP client.
+    Embeddings historically used NVIDIA extensions regardless of model name.
+    """
+    provider = (
+        (
+            os.environ.get(f"{prefix}_PROVIDER", "")
+            or os.environ.get("DEFAULT_MODELS_PROVIDER", "auto")
+        )
+        .strip()
+        .lower()
+    )
+    if provider not in {"auto", "nvidia", "openai", "ollama"}:
+        raise ValueError(f"{prefix}_PROVIDER must be auto, nvidia, openai, or ollama")
+    if provider != "auto":
+        return provider
+    name = model if model is not None else resolve(prefix, "MODEL")
+    if prefix in {"REASONING", "NON_REASONING"} and name.startswith(
+        ("openai/", "azure/", "aws/")
+    ):
+        return "openai"
+    return "nvidia"

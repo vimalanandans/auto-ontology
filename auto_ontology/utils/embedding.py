@@ -23,6 +23,7 @@ from __future__ import annotations
 import itertools
 import logging
 import math
+import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -32,7 +33,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterator, Literal
 import httpx
 from openai import APIStatusError, Omit, OpenAI
 
-from auto_ontology.utils.model_config import resolve
+from auto_ontology.utils.model_config import resolve, resolve_provider
 from auto_ontology.vdb.records import write_embedded_rows
 
 if TYPE_CHECKING:
@@ -96,6 +97,7 @@ class EmbedParams:
     inference_batch_size: int = 32
     nim_http_max_concurrent: int = 32
     request_timeout_s: float = 600.0
+    provider: str = "nvidia"
 
 
 def get_embed_params() -> EmbedParams:
@@ -103,6 +105,9 @@ def get_embed_params() -> EmbedParams:
         embed_invoke_url=_EMBED_ENDPOINT,
         model_name=_EMBED_MODEL,
         api_key=_EMBED_API_KEY,
+        provider=resolve_provider("EMBED"),
+        inference_batch_size=int(os.environ.get("EMBED_BATCH_SIZE", "32")),
+        nim_http_max_concurrent=int(os.environ.get("EMBED_MAX_INFLIGHT", "32")),
     )
 
 
@@ -150,6 +155,8 @@ def _client(params: EmbedParams) -> OpenAI:
 
 
 def _text_prefix(model_name: str, input_type: InputType) -> str:
+    if model_name.rsplit("/", 1)[-1].split(":", 1)[0] == "nomic-embed-text":
+        return "search_query: " if input_type == "query" else "search_document: "
     if any(model in model_name for model in _TEXT_PREFIXED_MODELS):
         return f"{input_type}: "
     return ""
@@ -189,11 +196,15 @@ def embed_texts(
             model=params.model_name,
             input=[prefix + stripped[i] for i in indices],
             encoding_format="float",
-            extra_body={
-                "input_type": input_type,
-                "truncate": "END",
-                "modality": params.embed_modality,
-            },
+            extra_body=(
+                {
+                    "input_type": input_type,
+                    "truncate": "END",
+                    "modality": params.embed_modality,
+                }
+                if params.provider == "nvidia"
+                else {}
+            ),
             timeout=timeout or params.request_timeout_s,
             extra_headers=None if params.api_key else _NO_AUTH,
         )

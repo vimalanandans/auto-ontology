@@ -109,6 +109,33 @@ def test_the_request_carries_the_nvidia_fields(endpoint, input_type: str) -> Non
     }
 
 
+@pytest.mark.parametrize("provider", ["ollama", "openai"])
+def test_standard_provider_sends_no_nvidia_extensions(endpoint, provider) -> None:
+    seen = endpoint(_ok)
+    embed_texts(["orders"], _params(provider=provider), "passage")
+    assert json.loads(seen[0].content) == {
+        "model": "nvidia/embed",
+        "input": ["orders"],
+        "encoding_format": "float",
+    }
+
+
+@pytest.mark.parametrize(
+    ("input_type", "prefix"),
+    [("query", "search_query: "), ("passage", "search_document: ")],
+)
+def test_local_nomic_uses_asymmetric_search_prefixes(
+    endpoint, input_type, prefix
+) -> None:
+    seen = endpoint(_ok)
+    embed_texts(
+        ["orders"],
+        _params(provider="ollama", model_name="nomic-embed-text:latest"),
+        input_type,
+    )
+    assert json.loads(seen[0].content)["input"] == [prefix + "orders"]
+
+
 @pytest.mark.parametrize("input_type", ["passage", "query"])
 def test_a_model_that_ignores_input_type_gets_it_as_a_text_prefix(
     endpoint, input_type: str

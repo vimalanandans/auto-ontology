@@ -67,6 +67,8 @@ class Settings:
     # the server names for itself is the one they dialled — so a bind address
     # that is not how anyone addresses it needs this set explicitly.
     public_url: str = ""
+    # Browser-visible authorization origin can differ from container routing.
+    api_public_url: str = ""
 
 
 def _positive_float(name: str, default: float) -> float:
@@ -141,6 +143,9 @@ def load_settings() -> Settings:
             "AUTO_ONTOLOGY_MCP_CHAT_TIMEOUT_S", DEFAULT_CHAT_TIMEOUT_S
         ),
         public_url=_public_url(host, port),
+        api_public_url=(os.environ.get("AUTO_ONTOLOGY_PUBLIC_URL") or api_url)
+        .strip()
+        .rstrip("/"),
     )
 
 

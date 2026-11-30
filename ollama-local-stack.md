@@ -33,8 +33,8 @@ new MCP write tools, production database migrations, or cloud inference is requi
   answer claim requires SQL/row comparison and authenticated MCP verification.
 
 ## Tasks and verification
-- [ ] Add explicit providers and request compatibility; run focused regression tests.
-- [ ] Add local ranking with validation of embedding shape, norms, and scores; test failures.
+- [x] Add explicit providers and request compatibility; run focused regression tests.
+- [x] Add local ranking with validation of embedding shape, norms, and scores; test failures.
 - [ ] Add local Compose, read-only MySQL fixture, credential initialization and MCP image;
       validate resolved Compose configuration and sample SQL totals.
 - [ ] Add capability/runtime checks and local operations documentation; test check failures.
@@ -43,6 +43,11 @@ new MCP write tools, production database migrations, or cloud inference is requi
 - [ ] Commit and push the spec, implementation, and validation milestones separately.
 
 ## Acceptance and evidence
+Initial implementation checkpoint: 101 provider/invocation/embedding/ranking tests,
+6 credential/check-output tests, and 91 MCP tests passed. Real host Ollama checks
+passed with `qwen3.5:2b` and `nomic-embed-text:latest` (768 dimensions). Containers
+for Postgres and MySQL are healthy. Application/MCP runtime acceptance is pending.
+
 Hosted defaults pass existing tests. Local capabilities produce valid structured
 objects, real tool-call arguments, finite nonzero embeddings, and ranked candidates.
 MySQL sample revenue for completed orders is 75.00; the source account cannot mutate

@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: Apache-2.0
+# Optional overlay. See docs/local-ollama.md. Requires Docker Compose >= 2.24.4.
+services:
+  postgres:
+    container_name: auto-ontology-local-postgres
+    ports: !override ["127.0.0.1:${POSTGRES_PORT:-5434}:5432"]
+
+  pgadmin:
+    container_name: auto-ontology-local-pgadmin
+    profiles: [admin]
+    ports: !override ["127.0.0.1:5050:80"]
+
+  auto-ontology:
+    container_name: auto-ontology-local-api
+    image: auto-ontology:ollama-local
+    ports: !reset []
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  ingestion-service:
+    container_name: auto-ontology-local-ingestion
+    image: auto-ontology:ollama-local
+    ports: !reset []
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  auto-ontology-migrate:
+    container_name: auto-ontology-local-migrate
+    image: auto-ontology:ollama-local
+
+  frontend-migrate:
+    container_name: auto-ontology-local-frontend-migrate
+    image: auto-ontology-frontend:ollama-local
+
+  auto-ontology-frontend:
+    container_name: auto-ontology-local-web
+    image: auto-ontology-frontend:ollama-local
+    ports: !override ["127.0.0.1:3000:3000"]
+
+  mysql:
+    image: mysql:8.4
+    container_name: auto-ontology-local-mysql
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MYSQL_PORT:-3307}:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Generate .env.ollama.local first}
+      MYSQL_DATABASE: ontology_demo
+      ONTOLOGY_SOURCE_PASSWORD: ${ONTOLOGY_SOURCE_PASSWORD:?Generate .env.ollama.local first}
+    volumes:
+      - mysql_local_data:/var/lib/mysql
+      - ./dev_tools/local/mysql-init.sh:/docker-entrypoint-initdb.d/10-ontology.sh:ro
+      - ./dev_tools/local/sales.sql:/opt/ontology/sales.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -Nse 'SELECT 1' ontology_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  mcp:
+    build:
+      context: ./mcp
+      dockerfile: Dockerfile
+    image: auto-ontology-mcp:local
+    container_name: auto-ontology-local-mcp
+    restart: unless-stopped
+    ports: ["127.0.0.1:3003:3003"]
+    environment:
+      AUTO_ONTOLOGY_API_URL: http://auto-ontology-frontend:3000
+      AUTO_ONTOLOGY_PUBLIC_URL: http://localhost:3000
+      AUTO_ONTOLOGY_MCP_PUBLIC_URL: http://localhost:3003
+      AUTO_ONTOLOGY_MCP_HOST: 0.0.0.0
+      NO_PROXY: localhost,127.0.0.1,auto-ontology-frontend
+    depends_on:
+      auto-ontology-frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3003/.well-known/oauth-protected-resource/mcp', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  mysql_local_data:

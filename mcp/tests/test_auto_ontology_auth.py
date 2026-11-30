@@ -96,3 +96,31 @@ def test_an_unreachable_auto_ontology_is_not_reported_as_a_bad_token() -> None:
 
     with pytest.raises(httpx.HTTPStatusError):
         _verify(handler)
+
+
+def test_container_auth_verifies_internally_and_advertises_public_origin(
+    monkeypatch,
+) -> None:
+    from auto_ontology_mcp import auto_ontology_auth as auth
+    from auto_ontology_mcp.config import DEFAULT_SPEC_PATH, Settings
+
+    captured = {}
+
+    def provider(**kwargs):
+        captured.update(kwargs)
+
+    monkeypatch.setattr(auth, "RemoteAuthProvider", provider)
+    settings = Settings(
+        api_url="http://frontend:3000",
+        spec_path=DEFAULT_SPEC_PATH,
+        host="0.0.0.0",
+        port=3003,
+        timeout_s=30,
+        chat_timeout_s=900,
+        public_url="http://localhost:3003",
+        api_public_url="http://localhost:3000",
+    )
+    auth.build_auto_ontology_auth(settings)
+    assert captured["token_verifier"]._api_url == "http://frontend:3000"
+    assert str(captured["authorization_servers"][0]) == "http://localhost:3000/"
+    assert captured["base_url"] == "http://localhost:3003"

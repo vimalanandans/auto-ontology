@@ -21,6 +21,7 @@ from auto_ontology_mcp.config import (
 
 _VARS = (
     "AUTO_ONTOLOGY_API_URL",
+    "AUTO_ONTOLOGY_PUBLIC_URL",
     "AUTO_ONTOLOGY_API_TOKEN",
     "AUTO_ONTOLOGY_OPENAPI_SPEC",
     "AUTO_ONTOLOGY_MCP_HOST",
@@ -128,3 +129,18 @@ def test_public_url_can_be_set_explicitly(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv("AUTO_ONTOLOGY_MCP_PUBLIC_URL", "https://mcp.example/")
 
     assert load_settings().public_url == "https://mcp.example"
+
+
+def test_internal_routing_keeps_browser_visible_authorization_origin(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("AUTO_ONTOLOGY_API_URL", "http://frontend:3000/")
+    monkeypatch.setenv("AUTO_ONTOLOGY_PUBLIC_URL", "http://localhost:3000/")
+    settings = load_settings()
+    assert settings.api_url == "http://frontend:3000"
+    assert settings.api_public_url == "http://localhost:3000"
+
+
+def test_public_authorization_origin_defaults_to_api_url() -> None:
+    settings = load_settings()
+    assert settings.api_public_url == settings.api_url

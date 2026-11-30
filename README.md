@@ -35,6 +35,9 @@ enough.
 
 ## Quickstart
 
+For local model inference with Ollama, a MySQL sample source, and the existing
+MCP server, follow [Local Ollama, MySQL, and MCP](./docs/local-ollama.md).
+
 This runs Auto Ontology with Docker Compose against Wide World Importers,
 Microsoft's sample sales database. You need Docker with Compose v2,
 [uv](https://docs.astral.sh/uv/), and an NVIDIA API key (`nvapi-...`) from

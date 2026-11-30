@@ -174,6 +174,11 @@ under `unverified` and the verdict stands on what could be checked.
 
 ## Configuration
 
+For container routing, `AUTO_ONTOLOGY_PUBLIC_URL` optionally sets the
+browser-visible authorization-server origin separately from
+`AUTO_ONTOLOGY_API_URL` (internal API calls/token verification). It defaults to
+the API URL. See [the local Compose setup](./local-ollama.md).
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `AUTO_ONTOLOGY_API_URL` | `http://localhost:3000` | Base URL of the Auto-Ontology web app. |

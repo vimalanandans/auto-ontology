@@ -46,7 +46,7 @@ services:
     ports:
       - "3001:3001"
     env_file:
-      - .env
+      - ${AUTO_ONTOLOGY_ENV_FILE:-.env}
     environment:
       POSTGRES_HOST: postgres
       # In-network port; POSTGRES_PORT in .env is the host-side mapping.
@@ -89,7 +89,7 @@ services:
       retries: 3
       start_period: 15s
     env_file:
-      - .env
+      - ${AUTO_ONTOLOGY_ENV_FILE:-.env}
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -112,7 +112,7 @@ services:
     image: auto-ontology:latest
     container_name: auto-ontology-migrate
     env_file:
-      - .env
+      - ${AUTO_ONTOLOGY_ENV_FILE:-.env}
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -137,7 +137,7 @@ services:
     container_name: auto-ontology-frontend-migrate
     working_dir: /app/migrate
     env_file:
-      - .env
+      - ${AUTO_ONTOLOGY_ENV_FILE:-.env}
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -159,7 +159,7 @@ services:
     ports:
       - "3000:3000"
     env_file:
-      - .env
+      - ${AUTO_ONTOLOGY_ENV_FILE:-.env}
     environment:
       PYTHON_API_URL: ${PYTHON_API_URL:-http://auto-ontology:3001}
       POSTGRES_HOST: postgres
