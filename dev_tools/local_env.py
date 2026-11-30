@@ -9,8 +9,12 @@ from pathlib import Path
 import secrets
 
 
-def create_env(path: Path, *, chat_model: str, embed_model: str) -> None:
+def create_env(
+    path: Path, *, chat_model: str, embed_model: str, embed_dimensions: int = 768
+) -> None:
     """Create a new mode-0600 dotenv file with URL/SQL-safe random passwords."""
+    if not 1 <= embed_dimensions <= 16000:
+        raise ValueError("Embedding dimensions must be between 1 and 16000")
     for name in (chat_model, embed_model):
         if not name or any(char.isspace() or char in "'\"#$=" for char in name):
             raise ValueError("Model tags must be nonempty and contain no dotenv syntax")
@@ -38,11 +42,13 @@ CONNECTION_STRINGS=mysql://ontology_reader:{reader}@mysql:3306/ontology_demo
 DEFAULT_MODELS_PROVIDER=ollama
 DEFAULT_MODELS_ENDPOINT=http://host.docker.internal:11434/v1
 DEFAULT_MODELS_API_KEY=ollama
+OLLAMA_REASONING_EFFORT=none
 REASONING_MODEL={chat_model}
 NON_REASONING_MODEL={chat_model}
 EMBED_PROVIDER=ollama
 EMBED_ENDPOINT=http://host.docker.internal:11434/v1
 EMBED_MODEL={embed_model}
+EMBED_DIMENSIONS={embed_dimensions}
 EMBED_API_KEY=
 EMBED_BATCH_SIZE=4
 EMBED_MAX_INFLIGHT=1
@@ -62,6 +68,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path(".env.ollama.local"))
     parser.add_argument("--chat-model", default="qwen3.5:2b")
     parser.add_argument("--embed-model", default="nomic-embed-text:latest")
+    parser.add_argument("--embed-dimensions", type=int, default=768)
     args = parser.parse_args()
     if (
         args.output.name != ".env.ollama.local"
@@ -70,7 +77,10 @@ def main() -> None:
         parser.error("Use .env.ollama.local in the repository root (ignored by Git)")
     try:
         create_env(
-            args.output, chat_model=args.chat_model, embed_model=args.embed_model
+            args.output,
+            chat_model=args.chat_model,
+            embed_model=args.embed_model,
+            embed_dimensions=args.embed_dimensions,
         )
     except (ValueError, FileExistsError) as exc:
         parser.exit(1, f"Configuration not created: {exc}\n")

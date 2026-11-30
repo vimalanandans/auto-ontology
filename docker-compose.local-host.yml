@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Optional developer overlay on top of local.yml: run Next.js from the checkout.
+services:
+  auto-ontology:
+    ports: !override ["127.0.0.1:3001:3001"]
+  auto-ontology-frontend:
+    profiles: [container-web]
+  frontend-migrate:
+    profiles: [container-web]
+  mcp:
+    depends_on: !reset {}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      AUTO_ONTOLOGY_API_URL: http://host.docker.internal:3000
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal

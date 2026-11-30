@@ -1,5 +1,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Synthetic fixture. Completed-order revenue is 75.00 USD; all orders: 95.00.
+-- The official image creates this user; narrow its bootstrap grants to reads.
+REVOKE ALL PRIVILEGES ON ontology_demo.* FROM 'ontology_reader'@'%';
+GRANT SELECT, SHOW VIEW ON ontology_demo.* TO 'ontology_reader'@'%';
 CREATE TABLE customers (
   customer_id INT PRIMARY KEY,
   customer_name VARCHAR(100) NOT NULL,

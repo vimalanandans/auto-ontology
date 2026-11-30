@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Ollama local stack implementation specification
 
 Status: implementation in progress. Branch: `ai-coding/ollama-local-mysql-mcp`.
@@ -15,6 +17,8 @@ new MCP write tools, production database migrations, or cloud inference is requi
   and tool calling; a local placeholder key is not a real credential.
 - R2: Embedding providers explicitly select NVIDIA request extensions or standard
   OpenAI/Ollama requests. Ingest and search share the model and vector dimensions.
+  `EMBED_DIMENSIONS` defaults to the original 2048; local Nomic explicitly uses
+  768, checked against live output. Never resize populated collections implicitly.
 - R3: Offer explicit embedding-similarity reranking for the local stack. This is
   cosine ranking, not a cross-encoder, and has different quality characteristics.
   Existing hosted endpoint reranking remains the default; never silently fall back.
@@ -31,6 +35,9 @@ new MCP write tools, production database migrations, or cloud inference is requi
 - R7: Document user sign-in, compile/readiness gates, a known SQL revenue result,
   backup/stop behavior, limitations, and reproducible validation receipts. A full
   answer claim requires SQL/row comparison and authenticated MCP verification.
+- R8: Support a developer host-web overlay using the same configuration and
+  gateway authentication, with backend exposure restricted to host loopback.
+  This allows local development independent of container registry availability.
 
 ## Tasks and verification
 - [x] Add explicit providers and request compatibility; run focused regression tests.

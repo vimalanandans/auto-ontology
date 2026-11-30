@@ -16,7 +16,7 @@
 # ---------------------------------------------------------------------------
 
 ARG NODE_MAJOR=22
-ARG PNPM_VERSION=10.10.0
+ARG PNPM_VERSION=10.34.3
 ARG BASE_IMG=nvcr.io/nvidia/base/ubuntu
 ARG BASE_IMG_TAG=jammy-20250619
 
@@ -48,9 +48,9 @@ ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     CI=1
 
-RUN npm install -g --silent corepack@latest \
- && corepack enable \
- && corepack prepare pnpm@${PNPM_VERSION} --activate
+# Install the pinned package manager directly. Corepack's fetch path can bypass
+# Docker build proxy settings even when npm itself reaches the registry.
+RUN npm install -g --silent pnpm@${PNPM_VERSION}
 
 WORKDIR /app
 
@@ -79,9 +79,7 @@ ENV PNPM_HOME=/pnpm \
     NEXT_OUTPUT=standalone \
     PYTHON_API_URL=${PYTHON_API_URL}
 
-RUN npm install -g --silent corepack@latest \
- && corepack enable \
- && corepack prepare pnpm@${PNPM_VERSION} --activate
+RUN npm install -g --silent pnpm@${PNPM_VERSION}
 
 WORKDIR /app
 

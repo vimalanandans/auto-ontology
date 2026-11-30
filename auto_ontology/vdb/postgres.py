@@ -176,6 +176,10 @@ class PostgresVDB:
     metadata_filter_format = "dict"
 
     def __init__(self, *, reset: bool = False, **kwargs: Any) -> None:
+        # utils.__init__ imports the retriever, which imports this class. Resolve
+        # configuration after module initialization to avoid a package cycle.
+        from auto_ontology.utils.model_config import embedding_dimensions
+
         connection_string = kwargs.get("connection_string")
         if not connection_string:
             raise ValueError(
@@ -192,7 +196,9 @@ class PostgresVDB:
 
         self._engine: Optional[PGEngine] = None
         self._store: Optional[PGVectorStore] = None
-        self.vector_size: Optional[int] = kwargs.get("vector_size", 2048)
+        self.vector_size: Optional[int] = (
+            kwargs["vector_size"] if "vector_size" in kwargs else embedding_dimensions()
+        )
         # Resetting the database embeddings prior to ingestion
         # In order to support without recreate:
         # 1. The ingestion should return which tables/columns were added/updated/deleted
@@ -405,6 +411,14 @@ class PostgresVDB:
             )
             return 0
 
+        if self.vector_size is not None and any(
+            len(vector) != self.vector_size for vector in embeddings
+        ):
+            raise ValueError(
+                f"Embedding width does not match configured EMBED_DIMENSIONS "
+                f"({self.vector_size}). Existing collections require deliberate "
+                "re-embedding when changing models."
+            )
         store = self._get_store()
         assert store is not None  # vector_size was provided
 

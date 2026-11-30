@@ -110,7 +110,8 @@ def resolve_provider(prefix: str, *, model: str | None = None) -> str:
     provider = (
         (
             os.environ.get(f"{prefix}_PROVIDER", "")
-            or os.environ.get("DEFAULT_MODELS_PROVIDER", "auto")
+            or os.environ.get("DEFAULT_MODELS_PROVIDER", "")
+            or "auto"
         )
         .strip()
         .lower()
@@ -125,3 +126,15 @@ def resolve_provider(prefix: str, *, model: str | None = None) -> str:
     ):
         return "openai"
     return "nvidia"
+
+
+def embedding_dimensions() -> int:
+    """Vector width for new collections; existing collections are never resized."""
+    raw = os.environ.get("EMBED_DIMENSIONS") or "2048"
+    try:
+        dimensions = int(raw)
+    except ValueError as exc:
+        raise ValueError("EMBED_DIMENSIONS must be an integer") from exc
+    if not 1 <= dimensions <= 16000:
+        raise ValueError("EMBED_DIMENSIONS must be between 1 and 16000")
+    return dimensions

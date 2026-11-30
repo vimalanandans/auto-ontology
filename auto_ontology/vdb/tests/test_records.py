@@ -187,6 +187,30 @@ def _turn(node_id: str, conversation_id: str, axis: int) -> dict:
     return row
 
 
+def test_configured_local_vector_width_round_trips(vdb, monkeypatch) -> None:
+    monkeypatch.setenv("EMBED_DIMENSIONS", "768")
+    local = PostgresVDB(
+        connection_string=vdb.connection_string,
+        schema_name=vdb.schema_name,
+        collection_name=vdb.collection_name,
+    )
+    vector = [1.0] + [0.0] * 767
+    try:
+        assert write_embedded_rows(local, [_row("local-orders", vector)]) == 1
+        hits = local.retrieval([vector], top_k=1)[0]
+        assert hits[0]["metadata"]["id"] == "local-orders"
+        assert hits[0]["_distance"] == pytest.approx(0, abs=1e-3)
+    finally:
+        local.close()
+
+
+def test_wrong_vector_width_is_rejected_before_database_write(monkeypatch) -> None:
+    store = PostgresVDB(connection_string="postgresql://unused", vector_size=768)
+    monkeypatch.setattr(store, "_get_store", lambda: pytest.fail("Database accessed"))
+    with pytest.raises(ValueError, match="EMBED_DIMENSIONS"):
+        store.write_to_index([_row("wrong", [0.5, 0.25])])
+
+
 def _count(vdb: Any) -> int:
     with psycopg.connect(vdb.connection_string) as conn:
         return conn.execute(

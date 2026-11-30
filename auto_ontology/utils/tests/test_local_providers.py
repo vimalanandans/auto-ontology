@@ -13,6 +13,7 @@ from auto_ontology.utils import embedding, llm_invoke, rerank
 
 def test_ollama_routes_unmodified_tags_and_serializes_tools(monkeypatch) -> None:
     monkeypatch.setenv("REASONING_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_REASONING_EFFORT", "none")
     monkeypatch.setattr(llm_invoke, "_API_KEY", "")
     monkeypatch.setattr(llm_invoke, "_MODEL_NAME", "qwen3.5:2b")
     monkeypatch.setattr(llm_invoke, "_BASE_URL", "http://ollama.test/v1")
@@ -72,6 +73,7 @@ def test_ollama_routes_unmodified_tags_and_serializes_tools(monkeypatch) -> None
     }
     result = client.bind_tools([tool]).invoke([HumanMessage(content="Find revenue")])
     assert seen[0]["model"] == "qwen3.5:2b"
+    assert seen[0]["reasoning_effort"] == "none"
     assert seen[0]["tools"][0]["function"]["name"] == "lookup"
     assert result.tool_calls[0]["args"] == {"term": "revenue"}
 

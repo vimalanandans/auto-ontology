@@ -94,3 +94,25 @@ def test_unknown_provider_is_rejected(clean_env) -> None:
     clean_env.setenv("REASONING_PROVIDER", "olllama")
     with pytest.raises(ValueError, match="REASONING_PROVIDER"):
         model_config.resolve_provider("REASONING")
+
+
+def test_empty_provider_keeps_historical_defaults(clean_env) -> None:
+    clean_env.setenv("DEFAULT_MODELS_PROVIDER", "")
+    clean_env.setenv("REASONING_PROVIDER", "")
+    assert (
+        model_config.resolve_provider("REASONING", model="openai/example") == "openai"
+    )
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "16001", "not-a-number"])
+def test_invalid_embedding_dimensions_are_rejected(monkeypatch, value) -> None:
+    monkeypatch.setenv("EMBED_DIMENSIONS", value)
+    with pytest.raises(ValueError, match="EMBED_DIMENSIONS"):
+        model_config.embedding_dimensions()
+
+
+def test_embedding_dimensions_default_and_override(monkeypatch) -> None:
+    monkeypatch.delenv("EMBED_DIMENSIONS", raising=False)
+    assert model_config.embedding_dimensions() == 2048
+    monkeypatch.setenv("EMBED_DIMENSIONS", "768")
+    assert model_config.embedding_dimensions() == 768

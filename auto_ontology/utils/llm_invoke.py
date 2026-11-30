@@ -231,6 +231,12 @@ def _build_client(
     ):
         from langchain_openai import ChatOpenAI
 
+        local_options = {}
+        if provider == "ollama":
+            local_options["temperature"] = temperature
+            effort = os.environ.get("OLLAMA_REASONING_EFFORT", "").strip()
+            if effort:
+                local_options["reasoning_effort"] = effort
         return ChatOpenAI(
             model=model,
             api_key=api_key,
@@ -242,7 +248,7 @@ def _build_client(
             max_tokens=max_tokens,
             timeout=LLM_INVOKE_TIMEOUT_S,
             max_retries=0,
-            **({"temperature": temperature} if provider == "ollama" else {}),
+            **local_options,
         )
 
     from langchain_nvidia_ai_endpoints import ChatNVIDIA

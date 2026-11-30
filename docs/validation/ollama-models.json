@@ -1,0 +1,61 @@
+{
+  "recorded_at": "2026-11-30T04:27:07.790533+00:00",
+  "stage": "models",
+  "checks": [
+    {
+      "check": "installed_local_weights",
+      "status": "passed",
+      "detail": {
+        "models": [
+          "nomic-embed-text:latest",
+          "qwen3.5:2b"
+        ]
+      },
+      "seconds": 0.15
+    },
+    {
+      "check": "reasoning_structured_output",
+      "status": "passed",
+      "detail": {
+        "value": 7
+      },
+      "seconds": 0.91
+    },
+    {
+      "check": "non_reasoning_structured_output",
+      "status": "passed",
+      "detail": {
+        "value": 7
+      },
+      "seconds": 0.21
+    },
+    {
+      "check": "reasoning_tool_call",
+      "status": "passed",
+      "detail": {
+        "tool": "lookup_term",
+        "arguments_valid": true
+      },
+      "seconds": 0.61
+    },
+    {
+      "check": "embedding_vectors",
+      "status": "passed",
+      "detail": {
+        "dimensions": 768,
+        "vectors": 2
+      },
+      "seconds": 0.05
+    },
+    {
+      "check": "local_cosine_ranking",
+      "status": "passed",
+      "detail": {
+        "provider": "embedding",
+        "top_match_correct": true
+      },
+      "seconds": 0.04
+    }
+  ],
+  "end_to_end_query_verified": false
+}

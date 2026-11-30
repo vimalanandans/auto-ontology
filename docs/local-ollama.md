@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Local Ollama, MySQL, and MCP
 
 This optional setup extends `docker-compose.yml`; the default NVIDIA/Helm setup
@@ -26,6 +28,14 @@ Chat models need tool calling and JSON-schema output. Small models can pass
 capability checks and still make semantic/SQL mistakes. This example is a
 development baseline, not a text-to-SQL quality benchmark.
 
+The answering agent needs room for tool schemas and retrieved context. Start
+Ollama with `OLLAMA_CONTEXT_LENGTH=16384 ollama serve` (or configure an equivalent
+context on your selected model). A larger context uses more memory. The local
+example explicitly sets `OLLAMA_REASONING_EFFORT=none` to avoid lengthy thinking
+on small development tasks; remove it or select a supported effort to evaluate
+thinking-enabled quality. This option is sent only to Ollama clients. Model
+families differ in whether/how they honor thinking control.
+
 ```sh
 rtk ollama list
 # Only if the selected models are absent (downloads model weights):
@@ -42,7 +52,7 @@ locally for the bootstrap admin password (`admin@localhost.test`); never paste
 it into chat or commit it. To choose other models at creation:
 
 ```sh
-rtk uv run python -m dev_tools.local_env --chat-model YOUR_LOCAL_TAG --embed-model YOUR_EMBED_TAG
+rtk uv run python -m dev_tools.local_env --chat-model YOUR_LOCAL_TAG --embed-model YOUR_EMBED_TAG --embed-dimensions YOUR_VECTOR_WIDTH
 ```
 
 The capability check overrides container endpoint hostnames for its host-side
@@ -80,6 +90,23 @@ API rejection, OAuth discovery, and MCP authentication/discovery. It does not
 claim compilation or an authenticated analytical question succeeded.
 
 ## Ingest, compile, and ask
+
+For active development, or while a container build is blocked by registry access,
+you can run the already-built Next.js application on the host. This optional
+overlay exposes the backend **only on host loopback** and routes container MCP
+through the host web gateway. It uses the same private credentials and volumes.
+Do not run the container web service simultaneously on port 3000.
+
+```sh
+rtk pnpm --dir frontend install --frozen-lockfile
+rtk pnpm --dir frontend build
+rtk docker compose --env-file .env.ollama.local -p auto-ontology-local -f docker-compose.yml -f docker-compose.local.yml -f docker-compose.local-host.yml up -d --no-build auto-ontology mcp
+rtk uv run python -m dev_tools.local_web --migrate
+```
+
+`--migrate` invokes the existing guarded Prisma schema sync before startup;
+back up existing application data first. Subsequent host starts can omit it.
+Run the same runtime and authenticated query checks regardless of web location.
 
 1. Open http://localhost:3000 and sign in using the generated admin credentials.
 2. Catalog ingestion runs on startup. Confirm `ontology_demo` has the four sample
@@ -131,6 +158,9 @@ These origins must match the URLs the user/client actually opens.
   query/document prefixes. Other embedding families may need their own instructions.
 - `EMBED_BATCH_SIZE` and `EMBED_MAX_INFLIGHT` bound embedding load. The generated
   config also limits semantic/model concurrency for a single local GPU.
+- `EMBED_DIMENSIONS` sets the width of **new** vector collections: the application
+  default stays 2048; this Nomic example explicitly uses 768. The preflight checks
+  actual model output against that setting. Existing collections are not resized.
 - `RERANK_PROVIDER=embedding` explicitly uses cosine similarity with the configured
   embedder, avoiding a hosted reranker. It is **not cross-encoder reranking** and
   has different quality. Default `endpoint` keeps the original ranking API.

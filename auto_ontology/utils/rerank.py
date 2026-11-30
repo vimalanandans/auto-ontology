@@ -113,7 +113,7 @@ def rerank_hits(
     """
     if not hits:
         return hits
-    provider = os.environ.get("RERANK_PROVIDER", "endpoint").strip().lower()
+    provider = (os.environ.get("RERANK_PROVIDER") or "endpoint").strip().lower()
     documents = [str(hit.get(text_key) or "") for hit in hits]
     if provider == "embedding":
         scores = _embedding_scores(query, documents)

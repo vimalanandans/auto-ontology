@@ -49,13 +49,14 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Generate .env.ollama.local first}
       MYSQL_DATABASE: ontology_demo
+      MYSQL_USER: ontology_reader
+      MYSQL_PASSWORD: ${ONTOLOGY_SOURCE_PASSWORD:?Generate .env.ollama.local first}
       ONTOLOGY_SOURCE_PASSWORD: ${ONTOLOGY_SOURCE_PASSWORD:?Generate .env.ollama.local first}
     volumes:
       - mysql_local_data:/var/lib/mysql
-      - ./dev_tools/local/mysql-init.sh:/docker-entrypoint-initdb.d/10-ontology.sh:ro
-      - ./dev_tools/local/sales.sql:/opt/ontology/sales.sql:ro
+      - ./dev_tools/local/sales.sql:/docker-entrypoint-initdb.d/10-ontology.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -Nse 'SELECT 1' ontology_demo"]
+      test: ["CMD-SHELL", "MYSQL_PWD=$$ONTOLOGY_SOURCE_PASSWORD mysql -h127.0.0.1 -uontology_reader -Nse 'SELECT COUNT(*) FROM orders' ontology_demo"]
       interval: 5s
       timeout: 5s
       retries: 30

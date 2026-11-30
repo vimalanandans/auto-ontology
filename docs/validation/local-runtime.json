@@ -1,0 +1,41 @@
+{
+  "recorded_at": "2026-11-30T04:27:58.727915+00:00",
+  "stage": "runtime",
+  "checks": [
+    {
+      "check": "mysql_fixture_and_readonly_account",
+      "status": "passed",
+      "detail": {
+        "completed_revenue_usd": "75.00",
+        "writes_denied": true
+      },
+      "seconds": 0.05
+    },
+    {
+      "check": "web_gateway_requires_login",
+      "status": "passed",
+      "detail": {
+        "anonymous_access_denied": true
+      },
+      "seconds": 0.12
+    },
+    {
+      "check": "oauth_discovery",
+      "status": "passed",
+      "detail": {
+        "browser_origin_correct": true
+      },
+      "seconds": 0.02
+    },
+    {
+      "check": "mcp_auth_and_discovery",
+      "status": "passed",
+      "detail": {
+        "anonymous_access_denied": true,
+        "authorization_server": "http://localhost:3000/"
+      },
+      "seconds": 0.02
+    }
+  ],
+  "end_to_end_query_verified": false
+}

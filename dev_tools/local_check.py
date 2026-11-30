@@ -64,6 +64,7 @@ def model_checks(checks: Checks, ollama_url: str) -> None:
         get_non_reasoning_llm_client,
     )
     from auto_ontology.utils.rerank import rerank_hits
+    from auto_ontology.utils.model_config import embedding_dimensions
 
     class Answer(BaseModel):
         value: int
@@ -140,6 +141,10 @@ def model_checks(checks: Checks, ollama_url: str) -> None:
         )
         require(len(vectors) == 2 and all(vectors), "Missing embeddings")
         require(len(vectors[0]) == len(vectors[1]), "Dimension mismatch")
+        require(
+            len(vectors[0]) == embedding_dimensions(),
+            "EMBED_DIMENSIONS does not match model output",
+        )
         require(
             all(math.isfinite(x) for v in vectors for x in v), "Nonfinite embeddings"
         )
